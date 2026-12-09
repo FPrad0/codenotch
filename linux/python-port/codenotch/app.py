@@ -20,7 +20,7 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import (__version__, activity, autostart, claude_auth, config, geometry, glyphs,  # noqa: E402
+from . import (__version__, actions_billing, activity, autostart, claude_auth, config, geometry, glyphs,  # noqa: E402
                hooks, hookserver, i18n, sessions, watcher)
 from .models import UsageSnapshot  # noqa: E402
 from .rings import ring_window  # noqa: E402
@@ -35,6 +35,7 @@ PROVIDERS = (
     ("cursor", cursor, "cursor", "cursor", "Cursor"),
     ("grok", grok, "grok", "grok", "Grok"),
     ("gemini", antigravity, "antigravity", "antigravity", "Antigravity"),
+    ("actions", actions_billing, "actions", "actions-usage", "GitHub Actions"),
 )
 LABELS = {p[0]: p[4] for p in PROVIDERS}
 PAGES = {
@@ -44,6 +45,7 @@ PAGES = {
     "grok": ("https://grok.com/?_s=usage", "grok.com"),
     "gemini": ("https://antigravity.google", "antigravity.google"),
     "glm": ("https://z.ai/manage-apikey/apikey-list", "z.ai"),
+    "actions": ("https://github.com/settings/billing/usage", "github.com"),
 }
 AUTHOR_PAGE = "https://x.com/hivinz_"
 WATCHDOG_MS = 50
@@ -569,6 +571,7 @@ class CodenotchApp:
     def cmd_get_grok(self, h, a, d): return self.pollers["grok"].snapshot.to_dict()
     def cmd_get_antigravity(self, h, a, d): return self.pollers["gemini"].snapshot.to_dict()
     def cmd_get_glm(self, h, a, d): return self.pollers["glm"].snapshot.to_dict()
+    def cmd_get_actions(self, h, a, d): return self.pollers["actions"].snapshot.to_dict()
     def cmd_get_glyphs(self, h, a, d): return self.glyphs
     def cmd_get_activity(self, h, a, d): return self.activity_list
 
@@ -583,7 +586,7 @@ class CodenotchApp:
 
     def cmd_get_tray_options(self, h, a, d):
         return [{"id": pid, "label": LABELS[pid], "status": self.pollers[pid].snapshot.status,
-                 "used": self.ring_pct(pid)} for pid in ("claude", "codex", "glm", "cursor", "grok", "gemini")]
+                 "used": self.ring_pct(pid)} for pid in ("claude", "codex", "glm", "cursor", "grok", "gemini", "actions")]
 
     # geometry and hover
     def cmd_set_hot(self, h, a, d):
@@ -865,6 +868,54 @@ class CodenotchApp:
         glyphs.user_dir()
         open_uri(config.config_dir().as_uri())
         return None
+
+    # GitHub Actions spend: read-only, from a usage report CSV the user picks
+    def cmd_get_actions_billing(self, h, a, d): return actions_billing.load()
+
+    def cmd_get_actions_quota(self, h, a, d): return self.cfg.get(actions_billing.QUOTA_KEY)
+
+    def cmd_set_actions_quota(self, h, a, d):
+        self.cfg.set(actions_billing.QUOTA_KEY, a.get("minutes"))
+        self.pollers["actions"].request()
+        return self.cfg.get(actions_billing.QUOTA_KEY)
+
+    def cmd_import_actions_billing(self, h, a, d):
+        def pick():
+            dlg = Gtk.FileChooserDialog(title="GitHub usage report (CSV)", parent=self.settings_win,
+                                        action=Gtk.FileChooserAction.OPEN)
+            dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, Gtk.STOCK_OPEN, Gtk.ResponseType.ACCEPT)
+            flt = Gtk.FileFilter()
+            flt.set_name("CSV")
+            flt.add_pattern("*.csv")
+            flt.add_pattern("*.CSV")
+            dlg.add_filter(flt)
+            path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else None
+            dlg.destroy()
+            if not path:
+                d.resolve(None)
+                return False
+            # Parsing happens off the main loop so a large report does not freeze the windows
+            threading.Thread(target=work, args=(path,), name="actions-billing", daemon=True).start()
+            return False
+
+        def work(path):
+            try:
+                summary = actions_billing.import_file(path, config.now_ms())
+                actions_billing.save(summary)
+            except actions_billing.BillingError as e:
+                msg = str(e)  # e is unbound once the except block ends, before the idle runs
+                config.log(f"actions billing: import refused ({msg})")
+                GLib.idle_add(lambda: (d.reject(msg), False)[1])
+                return
+            except Exception as e:  # noqa: BLE001 — reported to the page; the saved summary stays
+                config.log(f"actions billing: import failed ({type(e).__name__})")
+                GLib.idle_add(lambda: (d.reject("não foi possível importar o arquivo"), False)[1])
+                return
+            self.pollers["actions"].request()
+            GLib.idle_add(lambda: (d.resolve(summary), False)[1])
+
+        GLib.idle_add(pick)
+        return d
 
     def cmd_open_author_page(self, h, a, d):
         open_uri(AUTHOR_PAGE)

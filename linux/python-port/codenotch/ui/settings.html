@@ -107,6 +107,7 @@
   .btn:hover{background:var(--btn-hover)}
   select{font:inherit;font-size:13px;color:var(--text);background:var(--seg-bg);border:0;border-radius:6px;padding:4px 8px}
   select option{color:#000}
+  .num{font:inherit;font-size:13px;color:var(--text);background:var(--seg-bg);border:0;border-radius:6px;padding:4px 8px;width:96px;text-align:right}
   .link{border:0;background:none;padding:0;color:var(--accent);cursor:pointer;font-size:12px}
   .link:hover{text-decoration:underline}
 
@@ -125,6 +126,7 @@
     <div class="band" data-tauri-drag-region></div>
     <button class="row" id="tab-accounts" role="tab" aria-controls="pane-accounts" aria-selected="false" tabindex="-1"><span class="badge b-blue"><svg viewBox="0 0 12 12"><circle cx="6" cy="4" r="2.4"/><path d="M1.5 11.2c.4-2.5 2.3-3.9 4.5-3.9s4.1 1.4 4.5 3.9z"/></svg></span><span>Accounts</span></button>
     <button class="row" id="tab-appearance" role="tab" aria-controls="pane-appearance" aria-selected="false" tabindex="-1"><span class="badge b-indigo"><svg viewBox="0 0 12 12"><path d="M10 .9a.8.8 0 0 1 1.1 1.1L6.4 6.7 5.3 5.6zM4.6 6.3l1.1 1.1c.2 1.9-1.9 3.6-4.7 3.1.9-.4 1.2-1 1.3-1.8.1-1.3 1.1-2.3 2.3-2.4z"/></svg></span><span>Appearance</span></button>
+    <button class="row" id="tab-actions" role="tab" aria-controls="pane-actions" aria-selected="false" tabindex="-1"><span class="badge b-gray"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M4.8 3.6v4.8L8.4 6z" fill="#fff"/></svg></span><span>GitHub Actions</span></button>
     <button class="row" id="tab-general" role="tab" aria-controls="pane-general" aria-selected="false" tabindex="-1"><span class="badge b-gray"><svg viewBox="0 0 12 12"><path fill-rule="evenodd" d="M5.1.6h1.8l.3 1.5 1.1.5 1.3-.8 1.3 1.3-.8 1.3.5 1.1 1.5.3v1.8l-1.5.3-.5 1.1.8 1.3-1.3 1.3-1.3-.8-1.1.5-.3 1.5H5.1l-.3-1.5-1.1-.5-1.3.8-1.3-1.3.8-1.3-.5-1.1L.6 6.9V5.1l1.5-.3.5-1.1-.8-1.3 1.3-1.3 1.3.8 1.1-.5zM6 4.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/></svg></span><span>General</span></button>
     <div class="grow" data-tauri-drag-region></div>
     <button class="row" id="quit"><span class="badge b-red"><svg viewBox="0 0 12 12"><path d="M6 1.2v4.3" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M3.4 3.1a3.9 3.9 0 1 0 5.2 0" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></span><span>Quit Codenotch</span></button>
@@ -190,6 +192,17 @@
         </div>
       </section>
 
+      <section class="pane" id="pane-actions" role="tabpanel" aria-labelledby="tab-actions" hidden>
+        <div class="sec">Spend</div>
+        <div class="group">
+          <div class="item"><span>Billing report</span><button class="btn" id="btn-act-import" data-dynamic>Import CSV…</button></div>
+          <div class="item cap">Download the usage report CSV from GitHub (Billing and licensing → Usage) and import it here. Codenotch only reads the file: it does not run or manage Actions, uses no token, and keeps the summary on this computer. A new import replaces the previous one.</div>
+          <div class="item"><span>Included minutes per month</span><input class="num" id="act-quota" type="number" min="1" step="1" inputmode="numeric" placeholder="—" aria-label="Included minutes per month"></div>
+          <div class="item cap">The CSV does not say how many minutes your plan includes. Type the number shown on your GitHub billing page to draw the ring on the notch (minutes in the report ÷ this number). Leave it empty and the notch shows “quota not reported”.</div>
+        </div>
+        <div id="act-view" data-dynamic></div>
+      </section>
+
       <section class="pane" id="pane-general" role="tabpanel" aria-labelledby="tab-general" hidden>
         <div class="group">
           <div class="item"><span>Open Codenotch at login</span><button class="switch" id="sw-autostart" role="switch" aria-checked="false" aria-label="Open Codenotch at login"></button></div>
@@ -242,6 +255,33 @@ function esc(s){
    Linux page keep the Russian #141 gave them. `applyStaticUi()` matches a text node exactly, so
    rewording any string here means changing its key in every table. */
 const PT_BR_STATIC = {
+  'GitHub Actions':'GitHub Actions',
+  'GitHub Actions → Spend':'GitHub Actions → Gastos',
+  'Spend':'Gastos',
+  'Billing report':'Relatório de faturamento',
+  'Import CSV…':'Importar CSV…',
+  'Importing…':'Importando…',
+  'Download the usage report CSV from GitHub (Billing and licensing → Usage) and import it here. Codenotch only reads the file: it does not run or manage Actions, uses no token, and keeps the summary on this computer. A new import replaces the previous one.':'Baixe o CSV do relatório de uso no GitHub (Billing and licensing → Usage) e importe-o aqui. O Codenotch apenas lê o arquivo: não dispara nem gerencia Actions, não usa token e guarda o resumo só neste computador. Uma nova importação substitui a anterior.',
+  'No report imported yet.':'Nenhum relatório importado ainda.',
+  'Period':'Período',
+  'Last import':'Última importação',
+  'Net spend':'Gasto líquido',
+  'Gross':'Valor bruto',
+  'Discounts and included usage':'Descontos/franquia',
+  'Quota':'Cota',
+  'quota not reported':'cota não informada',
+  'not reported':'não informado',
+  'US$ 0 charged does not mean included usage is left.':'US$ 0 cobrado não significa que ainda há franquia.',
+  'Usage by unit':'Uso por unidade',
+  'By repository':'Por repositório',
+  'By usage type':'Por tipo de uso',
+  '(no repository)':'(sem repositório)',
+  'Rows of other products ignored:':'Linhas de outros produtos ignoradas:',
+  'Report imported':'Relatório importado',
+  'Import failed':'Falha na importação',
+  'Included minutes per month':'Minutos incluídos por mês',
+  'The CSV does not say how many minutes your plan includes. Type the number shown on your GitHub billing page to draw the ring on the notch (minutes in the report ÷ this number). Leave it empty and the notch shows “quota not reported”.':'O CSV não informa quantos minutos o seu plano inclui. Digite o número que aparece na sua página de faturamento do GitHub para desenhar o anel no notch (minutos do relatório ÷ este número). Deixe vazio e o notch mostra “cota não informada”.',
+  'Type a whole number of minutes, or leave it empty':'Digite um número inteiro de minutos ou deixe vazio',
   'Theme':'Tema',
   'System':'Do sistema',
   'Light':'Clara',
@@ -980,8 +1020,8 @@ function loadLook(){
 try { window.__TAURI__.event.listen('theme_resolved', e => { if(e.payload) applyTheme(e.payload); }); } catch(e) { /* asked for again below */ }
 
 /* ---- the sidebar -------------------------------------------------------- */
-const TABS = ['accounts', 'appearance', 'general'];
-const TITLES = { accounts:'Accounts', appearance:'Appearance', general:'General' };
+const TABS = ['accounts', 'appearance', 'actions', 'general'];
+const TITLES = { accounts:'Accounts', appearance:'Appearance', actions:'GitHub Actions → Spend', general:'General' };
 const TAB_KEY = 'codenotch.settings.pane';
 let curTab = TABS[0];
 function showTab(id, moveFocus){
@@ -1029,8 +1069,8 @@ document.getElementById('close').addEventListener('click', () => {
 });
 
 /* ---- providers ---------------------------------------------------------- */
-const ORDER = ['claude', 'codex', 'glm', 'cursor', 'grok', 'gemini'];
-const FALLBACK_LABEL = { claude:'Claude', codex:'Codex', glm:'z.ai', cursor:'Cursor', grok:'Grok', gemini:'Antigravity' };
+const ORDER = ['claude', 'codex', 'glm', 'cursor', 'grok', 'gemini', 'actions'];
+const FALLBACK_LABEL = { claude:'Claude', codex:'Codex', glm:'z.ai', cursor:'Cursor', grok:'Grok', gemini:'Antigravity', actions:'GitHub Actions' };
 let options = [];      // [{id,label,status,used}] from get_tray_options
 let glyphs = {};       // id -> {kind:'svg'|'png'|'appicon', svg, url}
 function providerList(){
@@ -1495,6 +1535,74 @@ invoke('get_update_state').then(renderUpdate).catch(() => {});
 try { window.__TAURI__.event.listen('update_state', e => renderUpdate(e.payload)); }
 catch(e) { /* the row still answers the button */ }
 
+
+/* ---- GitHub Actions spend ------------------------------------------------
+   Only what the report says: gross and discounts appear when its columns do, the quota is never
+   guessed, and each unit keeps its own total. A failed import leaves the last good summary drawn. */
+let actSummary = null;
+let actBusy = false;
+function actMoney(v, cur){
+  if(v == null) return ui('not reported', 'not reported');
+  return (cur === 'USD' ? 'US$ ' : (cur || '') + ' ') + v;
+}
+function actItem(label, value){
+  return '<div class="item"><span>' + esc(label) + '</span><span class="value">' + esc(value) + '</span></div>';
+}
+function actWhen(ms){
+  try { return new Date(ms).toLocaleString(uiLang === 'en' ? undefined : uiLang); } catch(e) { return String(ms); }
+}
+function renderActions(){
+  const btn = document.getElementById('btn-act-import');
+  btn.disabled = actBusy;
+  btn.textContent = actBusy ? ui('Importing…', 'Importing…') : ui('Import CSV…', 'Import CSV…');
+  const view = document.getElementById('act-view');
+  const s = actSummary;
+  if(!s){
+    view.innerHTML = '<div class="group" style="margin-top:14px"><div class="item cap">' + esc(ui('No report imported yet.', 'No report imported yet.')) + '</div></div>';
+    return;
+  }
+  const cur = s.currency;
+  const repo = r => r ? r : ui('(no repository)', '(no repository)');
+  let h = '<div class="group" style="margin-top:14px">'
+    + actItem(ui('Period', 'Period'), s.period.start + ' → ' + s.period.end)
+    + actItem(ui('Last import', 'Last import'), actWhen(s.imported_at) + ' · ' + s.file)
+    + actItem(ui('Net spend', 'Net spend'), actMoney(s.net, cur));
+  if(s.has_gross) h += actItem(ui('Gross', 'Gross'), actMoney(s.gross, cur));
+  if(s.has_discount) h += actItem(ui('Discounts and included usage', 'Discounts and included usage'), actMoney(s.discount, cur));
+  h += actItem(ui('Quota', 'Quota'), s.quota == null ? ui('quota not reported', 'quota not reported') : String(s.quota))
+    + '<div class="item cap">' + esc(ui('US$ 0 charged does not mean included usage is left.', 'US$ 0 charged does not mean included usage is left.')) + '</div>'
+    + '</div>';
+  h += '<div class="sec">' + esc(ui('Usage by unit', 'Usage by unit')) + '</div><div class="group">'
+    + s.quantities.map(q => actItem(q.unit, q.quantity + ' ' + q.unit)).join('') + '</div>';
+  if(s.repositories.length){
+    h += '<div class="sec">' + esc(ui('By repository', 'By repository')) + '</div><div class="group">'
+      + s.repositories.map(r => actItem(repo(r.repository), actMoney(r.net, cur))).join('') + '</div>';
+  }
+  h += '<div class="sec">' + esc(ui('By usage type', 'By usage type')) + '</div><div class="group">'
+    + s.usage.map(u => actItem(u.sku + ' · ' + repo(u.repository),
+        u.quantity + ' ' + u.unit + ' · ' + actMoney(u.net, cur))).join('') + '</div>';
+  if(s.ignored_rows) h += '<div class="group"><div class="item cap">' + esc(ui('Rows of other products ignored:', 'Rows of other products ignored:') + ' ' + s.ignored_rows) + '</div></div>';
+  view.innerHTML = h;
+}
+const actQuota = document.getElementById('act-quota');
+actQuota.addEventListener('change', () => {
+  const raw = actQuota.value.trim();
+  const n = raw === '' ? null : Number(raw);
+  if(n !== null && !(Number.isInteger(n) && n > 0)){ strip(ui('Type a whole number of minutes, or leave it empty', 'Type a whole number of minutes, or leave it empty')); return; }
+  invoke('set_actions_quota', { minutes:n })
+    .then(v => { actQuota.value = v == null ? '' : String(v); toast(); })
+    .catch(e => strip('set_actions_quota failed: ' + errText(e)));
+});
+document.getElementById('btn-act-import').addEventListener('click', () => {
+  if(actBusy) return;
+  actBusy = true;
+  renderActions();
+  invoke('import_actions_billing')
+    .then(v => { if(v && typeof v === 'object'){ actSummary = v; document.getElementById('strip').hidden = true; toast(ui('Report imported', 'Report imported')); } })
+    .catch(e => strip(ui('Import failed', 'Import failed') + ': ' + errText(e)))
+    .then(() => { actBusy = false; renderActions(); });
+});
+
 /* ---- start ---------------------------------------------------------------- */
 function renderAll(){
   renderAccounts();
@@ -1503,6 +1611,7 @@ function renderAll(){
   renderEdge();
   renderScreens();
   renderWeekly();
+  renderActions();
   drawSwitch(document.getElementById('sw-autostart'), autostart);
   drawSwitch(document.getElementById('sw-move'), moveHandle);
   document.getElementById('title').textContent = ui(TITLES[curTab], TITLES[curTab]);
@@ -1522,6 +1631,8 @@ function boot(){
   call('get_scale', undefined, null).then(v => { if(typeof v === 'number') notchSize = v; renderSize(); });
   call('get_notch_edge', undefined, null).then(v => { if(typeof v === 'string') notchEdge = v; renderEdge(); });
   refreshScreens();
+  call('get_actions_billing', undefined, null).then(v => { if(v && typeof v === 'object') actSummary = v; renderActions(); });
+  call('get_actions_quota', undefined, null).then(v => { actQuota.value = typeof v === 'number' ? String(v) : ''; });
   call('get_weekly_ring', undefined, null).then(v => { if(typeof v === 'string') weeklyRing = v; renderWeekly(); });
   call('get_theme', undefined, null).then(v => { if(typeof v === 'string') theme = v; renderTheme(); });
   call('get_theme_resolved', undefined, null).then(v => { if(typeof v === 'string') applyTheme(v); });

@@ -37,6 +37,8 @@ def ring_window(pid, windows, limit, model):
         return by("credits") or (windows[0] if windows else None)
     if pid == "glm":
         return by("session")
+    if pid == "actions":
+        return by("minutes")
     fam = [w for w in windows if _lane_family(w) == model]
     lanes = fam or list(windows)
     if limit != "automatic":

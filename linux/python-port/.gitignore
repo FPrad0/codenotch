@@ -1,2 +1,5 @@
 __pycache__/
 *.py[cod]
+# Billing reports are personal data: only the fictitious test fixtures are tracked
+*.csv
+!tests/fixtures/*.csv

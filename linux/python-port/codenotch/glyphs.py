@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import config
 
-IDS = ("claude", "codex", "cursor", "grok", "gemini")
+IDS = ("claude", "codex", "cursor", "grok", "gemini", "actions")  # actions: user override only
 BUILTIN_DIR = Path(__file__).resolve().parent / "glyphs"
 MAX_BYTES = 512 * 1024
 

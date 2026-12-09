@@ -34,6 +34,7 @@ DEFAULTS = {
     "notch_on_hover": True,
     "tray_visible": True,
     "show_move_handle": True,
+    "actions_minutes_quota": None,
 }
 
 
@@ -124,6 +125,8 @@ class Config:
             d["port"] = 48666
         for k in ("notch_visible", "notch_on_hover", "tray_visible", "show_move_handle"):
             d[k] = bool(d.get(k))
+        q = d.get("actions_minutes_quota")
+        d["actions_minutes_quota"] = q if isinstance(q, int) and not isinstance(q, bool) and q > 0 else None
         if not d["notch_visible"]:
             d["tray_visible"] = True
 
